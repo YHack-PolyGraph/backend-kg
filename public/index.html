@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PolyGraph — prediction-market research</title>
+    <style>
+      :root {
+        --bg: #0c0f14;
+        --surface: #141a22;
+        --border: #243044;
+        --text: #e8edf5;
+        --muted: #8b9bb4;
+        --accent: #5b8cff;
+        --accent-dim: #3d5a8a;
+        --danger: #f07178;
+        --ok: #7fd99a;
+        --radius: 12px;
+        --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font);
+        background: radial-gradient(1200px 600px at 20% -10%, #1a2340 0%, var(--bg) 55%);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      header h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.65rem;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      header p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .banner {
+        margin-top: 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 0.9rem;
+        display: none;
+      }
+      .banner.show {
+        display: block;
+      }
+      .banner.warn {
+        border-color: #5c4a2a;
+        color: #f5d78e;
+      }
+      .banner.ok {
+        border-color: #2a4a3a;
+        color: var(--ok);
+      }
+      .grid {
+        display: grid;
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
+      @media (min-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.1rem 1.15rem;
+      }
+      .card h2 {
+        margin: 0 0 0.75rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 0.35rem;
+      }
+      input[type="number"],
+      textarea {
+        width: 100%;
+        padding: 0.6rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #0a0d12;
+        color: var(--text);
+        font: inherit;
+      }
+      textarea {
+        min-height: 100px;
+        resize: vertical;
+      }
+      .row {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-end;
+        flex-wrap: wrap;
+      }
+      .row > div {
+        flex: 1;
+        min-width: 120px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: none;
+        border-radius: 8px;
+        padding: 0.55rem 1rem;
+        font-weight: 600;
+        background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dim) 100%);
+        color: #fff;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      button.secondary {
+        background: #2a3344;
+        color: var(--text);
+        box-shadow: none;
+      }
+      .out {
+        margin-top: 1.5rem;
+      }
+      .out h2 {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 0 0 0.5rem;
+      }
+      .answer {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem 1.1rem;
+        white-space: pre-wrap;
+      }
+      .error {
+        color: var(--danger);
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+        margin-top: 0.75rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.45rem 0.5rem;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      code {
+        font-family: ui-monospace, "Cascadia Code", monospace;
+        font-size: 0.78rem;
+        word-break: break-word;
+      }
+      footer {
+        margin-top: 2.5rem;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>PolyGraph</h1>
+        <p>
+          Graph-grounded Q&amp;A over Polymarket data. Sync markets, then ask; answers cite
+          <strong>used triples</strong> from your local KG.
+        </p>
+      </header>
+
+      <div id="banner" class="banner" role="status"></div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>1. Load markets</h2>
+          <div class="row">
+            <div>
+              <label for="limit">Markets to fetch</label>
+              <input id="limit" type="number" min="1" max="500" value="40" />
+            </div>
+            <div style="flex: 0">
+              <button type="button" id="btnSync" class="secondary">Sync Polymarket</button>
+            </div>
+          </div>
+          <p id="syncMsg" style="margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--muted)"></p>
+        </div>
+
+        <div class="card">
+          <h2>2. Ask the graph</h2>
+          <label for="q">Question</label>
+          <textarea
+            id="q"
+            placeholder="e.g. What categories appear? Which markets mention elections?"
+          ></textarea>
+          <div class="row" style="margin-top: 0.65rem">
+            <div>
+              <label for="hops">Hops</label>
+              <input id="hops" type="number" min="0" max="5" value="2" />
+            </div>
+            <div style="flex: 0; align-self: flex-end">
+              <button type="button" id="btnAsk">Ask</button>
+            </div>
+          </div>
+          <p id="askErr" class="error"></p>
+        </div>
+      </div>
+
+      <section class="out" id="out" hidden>
+        <h2>Answer</h2>
+        <div class="answer" id="answer"></div>
+        <h2 style="margin-top: 1.25rem">Used triples</h2>
+        <div style="overflow-x: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Predicate</th>
+                <th>Object</th>
+              </tr>
+            </thead>
+            <tbody id="triples"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        API: <code>/sync/polymarket</code>, <code>/ask</code>, <code>/status</code> · Set
+        <code>OPENAI_API_KEY</code> (and K2 <code>OPENAI_BASE_URL</code> + <code>MODEL</code>) for
+        answers.
+      </footer>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const banner = $("banner");
+      const syncMsg = $("syncMsg");
+      const askErr = $("askErr");
+      const out = $("out");
+      const answerEl = $("answer");
+      const triplesBody = $("triples");
+
+      async function loadStatus() {
+        try {
+          const r = await fetch("/status");
+          const j = await r.json();
+          banner.classList.add("show");
+          if (j.llmReady) {
+            banner.classList.add("ok");
+            banner.classList.remove("warn");
+            banner.textContent = "LLM ready · prompt: " + j.promptProfile;
+          } else {
+            banner.classList.add("warn");
+            banner.classList.remove("ok");
+            banner.textContent =
+              "No OPENAI_API_KEY — sync works, but Ask will fail until you configure env.";
+          }
+        } catch {
+          banner.classList.add("show", "warn");
+          banner.textContent = "Could not reach /status.";
+        }
+      }
+
+      $("btnSync").addEventListener("click", async () => {
+        syncMsg.textContent = "Syncing…";
+        askErr.textContent = "";
+        const limit = Math.min(500, Math.max(1, Number($("limit").value) || 40));
+        try {
+          const r = await fetch("/sync/polymarket", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ limit }),
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || r.statusText);
+          syncMsg.textContent =
+            "Fetched " +
+            j.marketsFetched +
+            " markets · inserted " +
+            j.triplesInserted +
+            " triples.";
+        } catch (e) {
+          syncMsg.textContent = "";
+          askErr.textContent = e.message || String(e);
+        }
+      });
+
+      $("btnAsk").addEventListener("click", async () => {
+        askErr.textContent = "";
+        const question = $("q").value.trim();
+        if (!question) {
+          askErr.textContent = "Enter a question.";
+          return;
+        }
+        const hops = Math.min(5, Math.max(0, Number($("hops").value) || 2));
+        answerEl.textContent = "…";
+        triplesBody.innerHTML = "";
+        out.hidden = false;
+        try {
+          const r = await fetch("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question, hops }),
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || r.statusText);
+          answerEl.textContent = j.answer || "";
+          (j.usedTriples || []).forEach((t) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML =
+              "<td><code>" +
+              esc(t.subject) +
+              "</code></td><td><code>" +
+              esc(t.predicate) +
+              "</code></td><td><code>" +
+              esc(t.object) +
+              "</code></td>";
+            triplesBody.appendChild(tr);
+          });
+        } catch (e) {
+          answerEl.textContent = "";
+          askErr.textContent = e.message || String(e);
+        }
+      });
+
+      function esc(s) {
+        const d = document.createElement("div");
+        d.textContent = s;
+        return d.innerHTML;
+      }
+
+      loadStatus();
+    </script>
+  </body>
+</html>

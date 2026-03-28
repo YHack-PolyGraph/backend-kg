@@ -1,0 +1,8 @@
+[
+  { "subject": "Alice", "predicate": "worksAt", "object": "Acme Corp" },
+  { "subject": "Acme Corp", "predicate": "locatedIn", "object": "Boston" },
+  { "subject": "Bob", "predicate": "worksAt", "object": "Acme Corp" },
+  { "subject": "Acme Corp", "predicate": "foundedIn", "object": "1998" },
+  { "subject": "Carol", "predicate": "worksAt", "object": "Globex" },
+  { "subject": "Globex", "predicate": "locatedIn", "object": "Seattle" }
+]
